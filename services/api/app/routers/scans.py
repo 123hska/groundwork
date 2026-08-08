@@ -9,6 +9,7 @@ findings as they appear — a homeowner walking their yard should not be watchin
 
 from __future__ import annotations
 
+import math
 from typing import Annotated
 from uuid import UUID
 
@@ -18,8 +19,10 @@ from pydantic import BaseModel, Field
 from app.assessments import assess_scan
 from app.auth import CurrentUser
 from app.db import pool
+from app.geo.resolve import resolve_point
 from app.routers.rules import active_rulebook
 from app.rules.checklist import CHECKLIST, QUESTIONS_BY_ID
+from app.rules.rulebook import LocalHelp, load_rulebook
 from app.storage import UnsupportedImage, get_storage, sanitize
 
 router = APIRouter(tags=["scans"])
@@ -87,6 +90,24 @@ class QuestionResponse(BaseModel):
     station: str
 
 
+class PlanItemLocalHelpResponse(BaseModel):
+    """`LocalHelp`, plus the one thing the rulebook cannot know in advance: how far it is from
+    this particular property."""
+
+    agency: str | None
+    note: str
+    url: str | None
+    phone: str | None
+    cost_hint: str | None
+    address: str | None
+    lat: float | None
+    lng: float | None
+    # Straight-line miles from the property to this agency's office. None when either point is
+    # unresolved, or this entry has no storefront to show a distance to (a PO box is not somewhere
+    # a homeowner drives).
+    distance_miles: float | None = None
+
+
 class PlanItemResponse(BaseModel):
     id: UUID
     rank: int
@@ -101,6 +122,10 @@ class PlanItemResponse(BaseModel):
     cost_est_usd: float | None
     score_if_done: int | None
     done: bool
+    # Who nearby can help with this specific item, filtered to the property's fire district.
+    # Empty is honest, not a bug: several items are plain DIY and no agency runs a programme for
+    # them, and a property whose district is not yet resolved gets universal entries only.
+    local_help: list[PlanItemLocalHelpResponse] = Field(default_factory=list)
 
 
 class AssessmentResponse(BaseModel):
@@ -111,6 +136,11 @@ class AssessmentResponse(BaseModel):
     breakdown: dict
     disclaimer: str
     plan: list[PlanItemResponse]
+    # The property's own coordinates, so the client can plot it alongside a plan item's local-help
+    # agency on one map without a second round trip. None when the property's location has not
+    # resolved yet.
+    property_lat: float | None = None
+    property_lng: float | None = None
 
 
 # ------------------------------------------------------------------------------ helpers
@@ -463,7 +493,9 @@ async def create_assessment(
             """,
             scan_id,
         )
-        plan = await _plan_for(conn, assessment_id)
+        plan, property_lat, property_lng = await _plan_for(
+            conn, assessment_id, assessment.rulebook_version
+        )
 
     return AssessmentResponse(
         id=assessment_id,
@@ -473,6 +505,8 @@ async def create_assessment(
         breakdown=assessment.breakdown(),
         disclaimer=assessment.disclaimer,
         plan=plan,
+        property_lat=property_lat,
+        property_lng=property_lng,
     )
 
 
@@ -489,7 +523,9 @@ async def get_assessment(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="assessment not found"
             )
-        plan = await _plan_for(conn, assessment_id)
+        plan, property_lat, property_lng = await _plan_for(
+            conn, assessment_id, row["rulebook_version"]
+        )
 
     import json
 
@@ -502,22 +538,124 @@ async def get_assessment(
         breakdown=json.loads(breakdown) if isinstance(breakdown, str) else breakdown,
         disclaimer=active_rulebook().disclaimer,
         plan=plan,
+        property_lat=property_lat,
+        property_lng=property_lng,
     )
 
 
-async def _plan_for(conn, assessment_id: UUID) -> list[PlanItemResponse]:
+def _local_help_for_district(
+    entries: list[LocalHelp],
+    fire_district: str | None,
+    *,
+    property_lat: float | None = None,
+    property_lng: float | None = None,
+) -> list[LocalHelp]:
+    """Same district-matching convention as `resources_for_district`: empty scope means universal,
+    a non-empty scope only shows up for a property actually sitting in one of those districts.
+
+    When the district is not on file — common in local dev before GIS import — still surface the
+    nearest offices we know coordinates for, so maps and phone numbers are not blank on otherwise
+    valid properties."""
+    universal = [entry for entry in entries if not entry.applies_to_districts]
+    scoped = [entry for entry in entries if entry.applies_to_districts]
+
+    if fire_district:
+        scoped_matched = [
+            entry
+            for entry in scoped
+            if any(d.lower() == fire_district.lower() for d in entry.applies_to_districts)
+        ]
+        return universal + scoped_matched
+
+    if property_lat is None or property_lng is None:
+        return universal
+
+    with_coords = [
+        entry for entry in scoped if entry.lat is not None and entry.lng is not None
+    ]
+    with_coords.sort(
+        key=lambda entry: _miles_between(property_lat, property_lng, entry.lat, entry.lng)
+    )
+    nearest: list[LocalHelp] = []
+    seen: set[str] = set()
+    for entry in with_coords:
+        key = entry.agency or entry.note[:40]
+        if key in seen:
+            continue
+        seen.add(key)
+        nearest.append(entry)
+        if len(nearest) >= 1:
+            break
+    return universal + nearest
+
+
+def _miles_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Great-circle distance in miles. This screen answers "roughly how far", not "which exit to
+    take" — a straight line is honest about that and needs no routing service to compute."""
+    earth_radius_miles = 3958.8
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    delta_lat = math.radians(lat2 - lat1)
+    delta_lng = math.radians(lng2 - lng1)
+    a = math.sin(delta_lat / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(delta_lng / 2) ** 2
+    return earth_radius_miles * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _local_help_response(
+    entries: list[LocalHelp],
+    fire_district: str | None,
+    property_lat: float | None,
+    property_lng: float | None,
+) -> list[PlanItemLocalHelpResponse]:
+    results = []
+    for entry in _local_help_for_district(
+        entries, fire_district, property_lat=property_lat, property_lng=property_lng
+    ):
+        distance = None
+        if None not in (entry.lat, entry.lng, property_lat, property_lng):
+            distance = round(_miles_between(property_lat, property_lng, entry.lat, entry.lng), 1)
+        results.append(
+            PlanItemLocalHelpResponse(
+                agency=entry.agency,
+                note=entry.note,
+                url=entry.url,
+                phone=entry.phone,
+                cost_hint=entry.cost_hint,
+                address=entry.address,
+                lat=entry.lat,
+                lng=entry.lng,
+                distance_miles=distance,
+            )
+        )
+    return results
+
+
+async def _plan_for(
+    conn, assessment_id: UUID, rulebook_version: str
+) -> tuple[list[PlanItemResponse], float | None, float | None]:
     rows = await conn.fetch(
         """
-        SELECT i.id, i.rank, i.title, i.detail, i.citation, i.zone, i.severity,
+        SELECT i.id, i.rank, i.rule_id, i.title, i.detail, i.citation, i.zone, i.severity,
                i.rule_status, i.caveat, i.effort_hours, i.cost_est_usd, i.score_if_done,
-               i.done_at
-        FROM plan_items i JOIN plans p ON p.id = i.plan_id
+               i.done_at, prop.fire_district,
+               ST_Y(prop.location::geometry) AS prop_lat, ST_X(prop.location::geometry) AS prop_lng
+        FROM plan_items i
+        JOIN plans p ON p.id = i.plan_id
+        JOIN assessments a ON a.id = p.assessment_id
+        JOIN scans s ON s.id = a.scan_id
+        JOIN properties prop ON prop.id = s.property_id
         WHERE p.assessment_id = $1
         ORDER BY i.rank
         """,
         assessment_id,
     )
-    return [
+    rulebook = load_rulebook(rulebook_version)
+    property_lat = float(rows[0]["prop_lat"]) if rows else None
+    property_lng = float(rows[0]["prop_lng"]) if rows else None
+    fire_district = rows[0]["fire_district"] if rows else None
+    if not fire_district and property_lat is not None and property_lng is not None:
+        resolution = await resolve_point(conn, lat=property_lat, lng=property_lng)
+        fire_district = resolution.fire_district
+    items = [
         PlanItemResponse(
             id=row["id"],
             rank=row["rank"],
@@ -532,9 +670,16 @@ async def _plan_for(conn, assessment_id: UUID) -> list[PlanItemResponse]:
             cost_est_usd=float(row["cost_est_usd"]) if row["cost_est_usd"] is not None else None,
             score_if_done=row["score_if_done"],
             done=row["done_at"] is not None,
+            local_help=_local_help_response(
+                rule.action.local_help if (rule := rulebook.by_id(row["rule_id"])) else [],
+                fire_district,
+                property_lat,
+                property_lng,
+            ),
         )
         for row in rows
     ]
+    return items, property_lat, property_lng
 
 
 @router.post("/plan-items/{item_id}/complete", response_model=PlanItemResponse)
@@ -554,7 +699,25 @@ async def complete_plan_item(
             RETURNING id, rank, rule_id, title, detail, citation, zone, severity, rule_status,
                       caveat, effort_hours, cost_est_usd, score_if_done, done_at, finding_id,
                       (SELECT a.scan_id FROM plans p JOIN assessments a ON a.id = p.assessment_id
-                       WHERE p.id = plan_items.plan_id) AS scan_id
+                       WHERE p.id = plan_items.plan_id) AS scan_id,
+                      (SELECT prop.fire_district
+                       FROM plans p
+                       JOIN assessments a ON a.id = p.assessment_id
+                       JOIN scans s ON s.id = a.scan_id
+                       JOIN properties prop ON prop.id = s.property_id
+                       WHERE p.id = plan_items.plan_id) AS fire_district,
+                      (SELECT ST_Y(prop.location::geometry)
+                       FROM plans p
+                       JOIN assessments a ON a.id = p.assessment_id
+                       JOIN scans s ON s.id = a.scan_id
+                       JOIN properties prop ON prop.id = s.property_id
+                       WHERE p.id = plan_items.plan_id) AS prop_lat,
+                      (SELECT ST_X(prop.location::geometry)
+                       FROM plans p
+                       JOIN assessments a ON a.id = p.assessment_id
+                       JOIN scans s ON s.id = a.scan_id
+                       JOIN properties prop ON prop.id = s.property_id
+                       WHERE p.id = plan_items.plan_id) AS prop_lng
             """,
             item_id,
         )
@@ -605,4 +768,10 @@ async def complete_plan_item(
         cost_est_usd=float(row["cost_est_usd"]) if row["cost_est_usd"] is not None else None,
         score_if_done=row["score_if_done"],
         done=True,
+        local_help=_local_help_response(
+            rule.action.local_help if rule else [],
+            row["fire_district"],
+            float(row["prop_lat"]) if row["prop_lat"] is not None else None,
+            float(row["prop_lng"]) if row["prop_lng"] is not None else None,
+        ),
     )

@@ -112,6 +112,22 @@ export interface Question {
   station: Station;
 }
 
+export interface PlanItemLocalHelp {
+  /** Null for a DIY/contractor note with no agency behind it. */
+  agency: string | null;
+  note: string;
+  url: string | null;
+  phone: string | null;
+  /** A rough figure, not a quote — e.g. "roughly $400-1,500". */
+  cost_hint: string | null;
+  /** A physical office. Null for agencies with no storefront (a PO box, for instance). */
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  /** Straight-line miles from the property. Null when either point is unresolved. */
+  distance_miles: number | null;
+}
+
 export interface PlanItem {
   id: string;
   rank: number;
@@ -127,6 +143,8 @@ export interface PlanItem {
   cost_est_usd: number | null;
   score_if_done: number | null;
   done: boolean;
+  /** Who nearby can help with this specific item, already filtered to the property's district. */
+  local_help: PlanItemLocalHelp[];
 }
 
 export interface BreakdownRule {
@@ -156,6 +174,9 @@ export interface Assessment {
   };
   disclaimer: string;
   plan: PlanItem[];
+  /** The property's own coordinates, for plotting alongside a plan item's local-help agency. */
+  property_lat: number | null;
+  property_lng: number | null;
 }
 
 export const STATION_LABELS: Record<Station, string> = {

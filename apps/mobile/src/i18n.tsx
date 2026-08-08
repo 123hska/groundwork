@@ -281,6 +281,14 @@ const ES: Record<string, string> = {
   'Mark done': 'Marcar hecho',
   'About {n}h': 'Aprox. {n} h',
   'No cost': 'Sin costo',
+  'Who can help with this, and roughly what it costs':
+    'Quién puede ayudar con esto, y cuánto cuesta aproximadamente',
+  'Hide who can help': 'Ocultar quién puede ayudar',
+  'Do it yourself, or hire a contractor': 'Hazlo tú mismo, o contrata a un contratista',
+  'Open {agency}': 'Abrir {agency}',
+  link: 'enlace',
+  '~{n} mi from your property': '~{n} mi de su propiedad',
+  'Your property · this agency': 'Su propiedad · esta agencia',
   'Nothing outstanding': 'Nada pendiente',
   'Every rule that applies to your property is met, based on what you photographed and answered.':
     'Todas las reglas que aplican a tu propiedad se cumplen, según lo que fotografiaste y respondiste.',

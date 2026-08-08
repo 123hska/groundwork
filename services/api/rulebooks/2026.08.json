@@ -37,7 +37,27 @@
         "detail": "Remove dead plants, dried grass, fallen leaves, and dead branches. Living, well-watered plants can stay.",
         "effort_hours": 4,
         "cost_est_usd": 0,
-        "program_key": "diablo_fsc_chipping"
+        "program_key": "diablo_fsc_chipping",
+        "local_help": [
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Cut and stack it at the roadside and their free chipping programme picks it up. Larger jobs may qualify for cost-share toward a hired crew.",
+            "url": "https://diablofiresafe.org/",
+            "cost_hint": "Free chipping \u00b7 a hired crew is often $300\u20131,200",
+            "verify_before_launch": true
+          },
+          {
+            "agency": "San Ramon Valley Fire Protection District",
+            "note": "Ask for their list of exterior hazard abatement service providers if you want a licensed crew.",
+            "url": "https://www.firedepartment.org/our-district/community-risk-reduction/exterior-hazard-abatement",
+            "phone": "(925) 838-6600",
+            "address": "2401 Crow Canyon Rd Suite A, San Ramon, CA 94583",
+            "lat": 37.774289,
+            "lng": -121.982481,
+            "applies_to_districts": ["SRVFPD", "San Ramon Valley Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       },
       "supersedes": [
         "ibhs.dead_vegetation"
@@ -72,7 +92,14 @@
         "title": "Clear the roof and gutters",
         "detail": "Remove accumulated leaves, needles, and other vegetative debris from the roof surface and gutters.",
         "effort_hours": 2,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Usually a DIY job with a blower or hose. A roof- or gutter-cleaning service can do it if the pitch or height makes it unsafe.",
+            "cost_hint": "DIY: $0 \u00b7 hired: roughly $150\u2013350 for an average roof"
+          }
+        ]
       },
       "supersedes": [
         "ibhs.roof_debris"
@@ -111,7 +138,20 @@
         "detail": "Remove tree limbs that sit within 10 feet of a chimney or stovepipe outlet.",
         "effort_hours": 2,
         "cost_est_usd": 150,
-        "program_key": "diablo_fsc_chipping"
+        "program_key": "diablo_fsc_chipping",
+        "local_help": [
+          {
+            "agency": null,
+            "note": "A licensed arborist or tree-trimming service handles limbs near a chimney or roofline safely.",
+            "cost_hint": "Roughly $150\u2013500 for a small job; more for large or hard-to-reach trees"
+          },
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Limbing can be folded into a larger cost-share fuel-reduction project rather than paid for on its own.",
+            "url": "https://diablofiresafe.org/",
+            "verify_before_launch": true
+          }
+        ]
       },
       "supersedes": [
         "ibhs.overhanging_limbs"
@@ -148,7 +188,26 @@
         "detail": "Cut annual grasses down, create space between shrubs and trees, and remove ladder fuels that let fire climb into tree canopies.",
         "effort_hours": 8,
         "cost_est_usd": 0,
-        "program_key": "diablo_fsc_chipping"
+        "program_key": "diablo_fsc_chipping",
+        "local_help": [
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Free chipping and cost-share both apply to thinning and mowing the outer zone.",
+            "url": "https://diablofiresafe.org/",
+            "cost_hint": "Free chipping \u00b7 cost-share toward a hired crew, often up to a few thousand dollars",
+            "verify_before_launch": true
+          },
+          {
+            "agency": "Contra Costa County Fire Protection District",
+            "note": "The Measure X-funded Wildfire Mitigation Program covers vegetation management and fuel reduction projects countywide.",
+            "url": "https://www.cccfpd.gov/199/Measure-X-Funded-Wildfire-Programs",
+            "address": "2010 Geary Rd, Pleasant Hill, CA 94523",
+            "lat": 37.92634,
+            "lng": -122.0782,
+            "applies_to_districts": ["Con Fire", "Contra Costa County Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       },
       "supersedes": [
         "ibhs.outer_zone_fuels"
@@ -185,7 +244,25 @@
         "title": "Replace bark mulch with gravel or stone in the first five feet",
         "detail": "Swap combustible mulch against the house for gravel, decomposed granite, or bare soil.",
         "effort_hours": 5,
-        "cost_est_usd": 200
+        "cost_est_usd": 200,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Gravel, decomposed granite, or bare soil in the first five feet is a landscaper or DIY materials job \u2014 not something a fire agency does for you.",
+            "cost_hint": "DIY materials: roughly $150\u2013300 \u00b7 hired small-zone hardscape: roughly $800\u20132,500"
+          },
+          {
+            "agency": "San Ramon Valley Fire Protection District",
+            "note": "If you want confirmation this satisfies defensible-space expectations, ask for a courtesy inspection.",
+            "url": "https://www.firedepartment.org/",
+            "phone": "(925) 838-6600",
+            "address": "2401 Crow Canyon Rd Suite A, San Ramon, CA 94583",
+            "lat": 37.774289,
+            "lng": -121.982481,
+            "applies_to_districts": ["SRVFPD", "San Ramon Valley Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       },
       "supersedes": [
         "ibhs.zone0_noncombustible"
@@ -222,7 +299,14 @@
         "title": "Clear vegetation touching the house",
         "detail": "Remove or relocate plants growing against exterior walls, and keep the first five feet free of living and dead vegetation.",
         "effort_hours": 4,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Usually a DIY removal job. If you are also swapping the bed to gravel or stone, a landscaper can do both in one visit.",
+            "cost_hint": "DIY: $0 \u00b7 folded into a hired hardscape job: see the mulch item above"
+          }
+        ]
       },
       "supersedes": [
         "ibhs.zone0_noncombustible"
@@ -259,7 +343,14 @@
         "title": "Replace the last five feet of attached fencing with non-combustible material",
         "detail": "Swap the section of wooden fence that meets the house for metal, or install a metal gate as a break.",
         "effort_hours": 4,
-        "cost_est_usd": 400
+        "cost_est_usd": 400,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "A fencing contractor swaps the last section for metal or fits a metal gate \u2014 this is not a service fire agencies provide.",
+            "cost_hint": "Roughly $400\u20131,500 depending on fence material and gate hardware"
+          }
+        ]
       },
       "supersedes": [
         "ibhs.fence_not_attached"
@@ -288,7 +379,14 @@
         "title": "Clear everything stored under the deck",
         "detail": "Move firewood, furniture, and stored material out from under decks and porches, and clear accumulated leaf litter.",
         "effort_hours": 3,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Usually just moving things yourself. A junk-hauling service can help if there is a lot to remove.",
+            "cost_hint": "DIY: $0 \u00b7 haul-away service: roughly $150\u2013400 per load"
+          }
+        ]
       }
     },
     {
@@ -312,7 +410,24 @@
         "detail": "Cover attic and crawlspace vents with 1/8-inch non-combustible metal mesh, or replace them with ember-resistant vents.",
         "effort_hours": 3,
         "cost_est_usd": 120,
-        "program_key": "mofd_vent_mesh"
+        "program_key": "mofd_vent_mesh",
+        "local_help": [
+          {
+            "agency": null,
+            "note": "1/8-inch metal mesh is sold at any hardware store; a handyman can fit it if you would rather not climb.",
+            "cost_hint": "DIY: roughly $50\u2013200 in materials \u00b7 handyman-installed: roughly $200\u2013600"
+          },
+          {
+            "agency": "Moraga-Orinda Fire District",
+            "note": "Provides ember-resistant vent mesh directly to district residents.",
+            "url": "https://www.mofd.org/",
+            "address": "1150 Moraga Way, Moraga, CA 94556",
+            "lat": 37.836904,
+            "lng": -122.134403,
+            "applies_to_districts": ["MOFD", "Moraga-Orinda Fire District"],
+            "verify_before_launch": true
+          }
+        ]
       }
     },
     {
@@ -335,7 +450,14 @@
         "title": "Clear the gutters",
         "detail": "Remove debris from gutters and downspouts, and consider non-combustible gutter covers.",
         "effort_hours": 2,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "DIY with a ladder and gloves, or a gutter-cleaning service.",
+            "cost_hint": "DIY: $0 \u00b7 hired: roughly $125\u2013250"
+          }
+        ]
       }
     },
     {
@@ -358,7 +480,14 @@
         "title": "Relocate firewood at least 30 feet from structures",
         "detail": "Move stacked firewood and lumber out of the first 30 feet, or store it uphill and away from the house.",
         "effort_hours": 2,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Just relocating the woodpile \u2014 no agency or contractor needed for this one.",
+            "cost_hint": "$0"
+          }
+        ]
       }
     },
     {
@@ -386,7 +515,25 @@
         "title": "Clear the five feet closest to the house",
         "detail": "Replace bark mulch with gravel or stone, and remove plants touching the walls.",
         "effort_hours": 5,
-        "cost_est_usd": 200
+        "cost_est_usd": 200,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Gravel, decomposed granite, or bare soil in the first five feet is a landscaper or DIY materials job \u2014 not something a fire agency does for you.",
+            "cost_hint": "DIY materials: roughly $150\u2013300 \u00b7 hired small-zone hardscape: roughly $800\u20132,500"
+          },
+          {
+            "agency": "San Ramon Valley Fire Protection District",
+            "note": "If you want confirmation this satisfies defensible-space expectations, ask for a courtesy inspection.",
+            "url": "https://www.firedepartment.org/",
+            "phone": "(925) 838-6600",
+            "address": "2401 Crow Canyon Rd Suite A, San Ramon, CA 94583",
+            "lat": 37.774289,
+            "lng": -121.982481,
+            "applies_to_districts": ["SRVFPD", "San Ramon Valley Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       }
     },
     {
@@ -412,7 +559,14 @@
         "title": "Break the fence run with a non-combustible section",
         "detail": "Replace the last five feet before the wall with metal, or fit a metal gate.",
         "effort_hours": 4,
-        "cost_est_usd": 400
+        "cost_est_usd": 400,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "A fencing contractor swaps the last section for metal or fits a metal gate \u2014 this is not a service fire agencies provide.",
+            "cost_hint": "Roughly $400\u20131,500 depending on fence material and gate hardware"
+          }
+        ]
       }
     },
     {
@@ -438,7 +592,27 @@
         "title": "Clear dead plants and leaf litter near the house",
         "detail": "Dead shrubs, dried grass, fallen leaves, and dead branches still on the plant.",
         "effort_hours": 4,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Cut and stack it at the roadside and their free chipping programme picks it up. Larger jobs may qualify for cost-share toward a hired crew.",
+            "url": "https://diablofiresafe.org/",
+            "cost_hint": "Free chipping \u00b7 a hired crew is often $300\u20131,200",
+            "verify_before_launch": true
+          },
+          {
+            "agency": "San Ramon Valley Fire Protection District",
+            "note": "Ask for their list of exterior hazard abatement service providers if you want a licensed crew.",
+            "url": "https://www.firedepartment.org/our-district/community-risk-reduction/exterior-hazard-abatement",
+            "phone": "(925) 838-6600",
+            "address": "2401 Crow Canyon Rd Suite A, San Ramon, CA 94583",
+            "lat": 37.774289,
+            "lng": -121.982481,
+            "applies_to_districts": ["SRVFPD", "San Ramon Valley Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       }
     },
     {
@@ -464,7 +638,20 @@
         "title": "Prune branches back from the roof and chimney",
         "detail": "Remove limbs overhanging the roof surface or within ten feet of a chimney outlet.",
         "effort_hours": 2,
-        "cost_est_usd": 150
+        "cost_est_usd": 150,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "A licensed arborist or tree-trimming service handles limbs near a chimney or roofline safely.",
+            "cost_hint": "Roughly $150\u2013500 for a small job; more for large or hard-to-reach trees"
+          },
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Limbing can be folded into a larger cost-share fuel-reduction project rather than paid for on its own.",
+            "url": "https://diablofiresafe.org/",
+            "verify_before_launch": true
+          }
+        ]
       }
     },
     {
@@ -487,7 +674,14 @@
         "title": "Clear the roof surface",
         "detail": "Remove leaves, needles, and other vegetative debris, especially in valleys.",
         "effort_hours": 2,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": null,
+            "note": "Usually a DIY job with a blower or hose. A roof- or gutter-cleaning service can do it if the pitch or height makes it unsafe.",
+            "cost_hint": "DIY: $0 \u00b7 hired: roughly $150\u2013350 for an average roof"
+          }
+        ]
       }
     },
     {
@@ -511,7 +705,26 @@
         "title": "Thin and mow the outer zone",
         "detail": "Cut grasses down and create space between shrubs and trees.",
         "effort_hours": 8,
-        "cost_est_usd": 0
+        "cost_est_usd": 0,
+        "local_help": [
+          {
+            "agency": "Diablo Fire Safe Council",
+            "note": "Free chipping and cost-share both apply to thinning and mowing the outer zone.",
+            "url": "https://diablofiresafe.org/",
+            "cost_hint": "Free chipping \u00b7 cost-share toward a hired crew, often up to a few thousand dollars",
+            "verify_before_launch": true
+          },
+          {
+            "agency": "Contra Costa County Fire Protection District",
+            "note": "The Measure X-funded Wildfire Mitigation Program covers vegetation management and fuel reduction projects countywide.",
+            "url": "https://www.cccfpd.gov/199/Measure-X-Funded-Wildfire-Programs",
+            "address": "2010 Geary Rd, Pleasant Hill, CA 94523",
+            "lat": 37.92634,
+            "lng": -122.0782,
+            "applies_to_districts": ["Con Fire", "Contra Costa County Fire Protection District"],
+            "verify_before_launch": true
+          }
+        ]
       }
     }
   ]

@@ -15,10 +15,19 @@ import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { Assessment, PlanItem } from '@/api/types';
+import {
+  ChevronIcon,
+  DistanceIcon,
+  ExternalLinkIcon,
+  PeopleIcon,
+  PhoneIcon,
+  PinIcon,
+} from '@/components/icons';
+import { MiniMap } from '@/components/MiniMap';
 import {
   Button,
   Card,
@@ -46,6 +55,7 @@ export default function ResultScreen() {
   const [showWorking, setShowWorking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [openHelpId, setOpenHelpId] = useState<string | null>(null);
 
   // Marking work done must be *seen* to work: the page jumps back to the score and says what
   // moved, because the number changing off-screen reads as nothing having happened.
@@ -308,6 +318,117 @@ export default function ResultScreen() {
                   </Text>
                 ) : null}
               </View>
+
+              {item.local_help.length > 0 ? (
+                <View style={styles.helpBlock}>
+                  <Pressable
+                    onPress={() => setOpenHelpId(openHelpId === item.id ? null : item.id)}
+                    style={(state) => [
+                      styles.helpToggle,
+                      (state as { hovered?: boolean }).hovered && styles.helpToggleHover,
+                    ]}
+                  >
+                    <View style={styles.helpToggleIcon}>
+                      <PeopleIcon size={15} color={colors.accent} />
+                    </View>
+                    <Text style={styles.helpToggleText}>
+                      {openHelpId === item.id
+                        ? t('Hide who can help')
+                        : t('Who can help with this, and roughly what it costs')}
+                    </Text>
+                    <View
+                      style={
+                        openHelpId === item.id ? styles.helpChevronOpen : styles.helpChevronClosed
+                      }
+                    >
+                      <ChevronIcon size={13} color={colors.textMuted} />
+                    </View>
+                  </Pressable>
+
+                  {openHelpId === item.id
+                    ? item.local_help.map((help, index) => (
+                        <View key={`${help.agency ?? 'diy'}-${index}`} style={styles.helpEntry}>
+                          <View style={styles.helpEntryHeader}>
+                            <View style={styles.helpAvatar}>
+                              <Text style={styles.helpAvatarText}>
+                                {(help.agency ?? 'DIY').slice(0, 1)}
+                              </Text>
+                            </View>
+                            <View style={styles.helpEntryHeaderText}>
+                              <Text style={styles.helpAgency}>
+                                {help.agency ?? t('Do it yourself, or hire a contractor')}
+                              </Text>
+                              {help.cost_hint ? (
+                                <View style={styles.helpCostPill}>
+                                  <Text style={styles.helpCostPillText}>{help.cost_hint}</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                          </View>
+
+                          <Text style={styles.helpNote}>{help.note}</Text>
+
+                          {help.address ? (
+                            <View style={styles.helpMetaRow}>
+                              <PinIcon size={13} color={colors.textMuted} />
+                              <Text style={styles.helpMetaText}>{help.address}</Text>
+                            </View>
+                          ) : null}
+
+                          {help.distance_miles !== null ? (
+                            <View style={styles.helpMetaRow}>
+                              <DistanceIcon size={13} color={colors.textMuted} />
+                              <Text style={styles.helpMetaText}>
+                                {t('~{n} mi from your property', { n: help.distance_miles })}
+                              </Text>
+                            </View>
+                          ) : null}
+
+                          {help.lat !== null &&
+                          help.lng !== null &&
+                          assessment.property_lat !== null &&
+                          assessment.property_lng !== null ? (
+                            <View style={styles.helpMap}>
+                              <MiniMap
+                                lat={assessment.property_lat}
+                                lng={assessment.property_lng}
+                                secondLat={help.lat}
+                                secondLng={help.lng}
+                                height={130}
+                              />
+                              <Text style={styles.helpMapLegend}>
+                                {t('Your property · this agency')}
+                              </Text>
+                            </View>
+                          ) : null}
+
+                          <View style={styles.helpContactRow}>
+                            {help.phone ? (
+                              <Pressable
+                                onPress={() => Linking.openURL(`tel:${help.phone}`)}
+                                style={styles.helpChip}
+                              >
+                                <PhoneIcon size={13} color={colors.accent} />
+                                <Text style={styles.helpChipText}>{help.phone}</Text>
+                              </Pressable>
+                            ) : null}
+                            {help.url ? (
+                              <Pressable
+                                onPress={() => Linking.openURL(help.url as string)}
+                                style={styles.helpChip}
+                              >
+                                <ExternalLinkIcon size={13} color={colors.accent} />
+                                <Text style={styles.helpChipText}>
+                                  {t('Open {agency}', { agency: help.agency ?? t('link') })}
+                                </Text>
+                              </Pressable>
+                            ) : null}
+                          </View>
+                        </View>
+                      ))
+                    : null}
+                </View>
+              ) : null}
 
               <Button
                 title={
@@ -594,6 +715,90 @@ const styles = StyleSheet.create({
     marginVertical: spacing.sm,
   },
   meta: { ...type.caption, color: colors.textMuted },
+  helpBlock: { marginBottom: spacing.sm },
+  helpToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.accentMuted,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 4,
+  },
+  helpToggleHover: { backgroundColor: '#D2E6CC' },
+  helpToggleIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  helpToggleText: { ...type.label, color: colors.accent, flex: 1 },
+  helpChevronClosed: { transform: [{ rotate: '0deg' }] },
+  helpChevronOpen: { transform: [{ rotate: '180deg' }] },
+  helpEntry: {
+    marginTop: spacing.sm,
+    padding: spacing.sm + 4,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  helpEntryHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  helpAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  helpAvatarText: { ...type.label, color: colors.textInverse, fontSize: 13 },
+  helpEntryHeaderText: { flex: 1, gap: 4 },
+  helpAgency: { ...type.label, color: colors.text },
+  helpCostPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  helpCostPillText: { ...type.caption, color: colors.text, fontWeight: '600', fontSize: 12 },
+  helpNote: { ...type.caption, color: colors.textMuted, marginTop: spacing.sm },
+  helpMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.xs,
+  },
+  helpMetaText: { ...type.caption, color: colors.textMuted, flex: 1 },
+  helpMap: { marginTop: spacing.sm },
+  helpMapLegend: { ...type.caption, color: colors.textMuted, marginTop: spacing.xs },
+  helpContactRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  helpChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 6,
+  },
+  helpChipText: { ...type.caption, color: colors.accent, fontWeight: '600' },
   doneCard: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
   doneTitle: { ...type.body, color: colors.accent },
 });

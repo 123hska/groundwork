@@ -81,6 +81,37 @@ class Triggers(BaseModel):
         return self
 
 
+class LocalHelp(BaseModel):
+    """Who can actually do this task nearby, and roughly what it costs.
+
+    Distinct from `program_key`: a program is money (a rebate, a chipping day, a cost-share match).
+    This is the plain answer to "who do I call" — sometimes the same agency, sometimes a contractor
+    or a DIY note, because most of this plan is not something any agency performs for you.
+    """
+
+    # None for a pure DIY/contractor note with no named agency behind it.
+    agency: str | None = None
+    note: str
+    url: str | None = None
+    phone: str | None = None
+    # A rough figure, not a quote. Deliberately a string ("roughly $400-1,500") rather than a
+    # number: these are estimates, not the deterministic cost_est_usd the score is built from.
+    cost_hint: str | None = None
+    # A physical office, geocoded once at authoring time (see docs/DECISIONS.md on the census
+    # geocoder) and stored as plain data. None for agencies with no storefront to show a distance
+    # to — a PO box is not somewhere a homeowner drives, and showing one would be a lie dressed up
+    # as a fact.
+    address: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    # Empty means every property this rule applies to. Non-empty means "only if the property's
+    # fire district matches one of these" — the same convention programs/resources.json uses, so
+    # a Moraga-Orinda program is never shown to a San Ramon address.
+    applies_to_districts: list[str] = Field(default_factory=list)
+    # Agency names, funding, and rates named here change without notice, same as resources.json.
+    verify_before_launch: bool = False
+
+
 class Action(BaseModel):
     """What the homeowner would actually do about it."""
 
@@ -90,6 +121,7 @@ class Action(BaseModel):
     cost_est_usd: float | None = Field(default=None, ge=0)
     # Links this action to a rebate, chipping, or cost-share program by its key.
     program_key: str | None = None
+    local_help: list[LocalHelp] = Field(default_factory=list)
 
 
 class Rule(BaseModel):
