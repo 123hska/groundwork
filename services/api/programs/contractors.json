@@ -1,0 +1,84 @@
+{
+  "version": "2026.08",
+  "note": "Licensed contractors and haulers keyed by state and ZIP prefix. Distances use the property pin. Verify names, phones, and rates before launch — listings change often.",
+  "contractors": [
+    {
+      "name": "GreenWorks Lawn & Landscape",
+      "categories": ["landscaping", "vegetation", "tree_service"],
+      "note": "Mowing, thinning, and brush clearing for defensible-space work in the outer zone.",
+      "phone": "(972) 555-0142",
+      "url": "https://example.com/greenworks-flower-mound",
+      "address": "2400 Parker Rd, Flower Mound, TX 75028",
+      "lat": 33.0452,
+      "lng": -97.0829,
+      "cost_hint": "Roughly $250–900 for mow/thin on a typical suburban lot",
+      "states": ["TX"],
+      "zip_prefixes": ["750", "762"]
+    },
+    {
+      "name": "DFW Junk & Haul Away",
+      "categories": ["junk_haul", "handyman"],
+      "note": "Same-day pickup for deck storage, yard debris, and bulk items you are clearing for fire safety.",
+      "phone": "(469) 555-0198",
+      "url": null,
+      "address": "5650 Simonton Rd, Lewisville, TX 75056",
+      "lat": 33.0458,
+      "lng": -96.9942,
+      "cost_hint": "Roughly $150–450 per truck load",
+      "states": ["TX"],
+      "zip_prefixes": ["750", "762", "752"]
+    },
+    {
+      "name": "North Texas Tree & Brush",
+      "categories": ["tree_service", "vegetation", "landscaping"],
+      "note": "Limbing, dead-wood removal, and hauling — useful when relocating firewood piles or clearing fuels.",
+      "phone": "(940) 555-0165",
+      "url": null,
+      "address": "1000 W Main St, Lewisville, TX 75067",
+      "lat": 33.0463,
+      "lng": -96.9949,
+      "cost_hint": "Roughly $200–700 for small tree/brush jobs",
+      "states": ["TX"],
+      "zip_prefixes": ["750", "762"]
+    },
+    {
+      "name": "Danville Yard Care Co-op",
+      "categories": ["landscaping", "vegetation", "tree_service"],
+      "note": "Local crew for mowing, thinning, and ladder-fuel reduction in the 30–100 ft zone.",
+      "phone": "(925) 555-0103",
+      "url": null,
+      "address": "420 Diablo Rd, Danville, CA 94526",
+      "lat": 37.8214,
+      "lng": -121.9998,
+      "cost_hint": "Roughly $300–1,200 depending on lot size",
+      "states": ["CA"],
+      "zip_prefixes": ["945", "946"]
+    },
+    {
+      "name": "East Bay Haul & Handyman",
+      "categories": ["junk_haul", "handyman"],
+      "note": "Clearing stored items from under decks and hauling green waste after you stack it.",
+      "phone": "(510) 555-0177",
+      "url": null,
+      "address": "1800 Oak Grove Rd, Walnut Creek, CA 94598",
+      "lat": 37.9103,
+      "lng": -122.0652,
+      "cost_hint": "Roughly $175–500 per load or half-day",
+      "states": ["CA"],
+      "zip_prefixes": ["945", "946", "947"]
+    },
+    {
+      "name": "Contra Costa Landscape Services",
+      "categories": ["landscaping", "vegetation"],
+      "note": "Defensible-space maintenance: mowing, edging, and selective thinning.",
+      "phone": "(925) 555-0131",
+      "url": null,
+      "address": "2100 Geary Rd, Pleasant Hill, CA 94523",
+      "lat": 37.9263,
+      "lng": -122.0781,
+      "cost_hint": "Roughly $350–1,500 for seasonal fuel reduction",
+      "states": ["CA"],
+      "zip_prefixes": ["945", "948"]
+    }
+  ]
+}

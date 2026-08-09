@@ -4,16 +4,9 @@ from app.routers.scans import _local_help_for_district
 from app.rules.rulebook import LocalHelp
 
 
-def test_unresolved_district_includes_nearest_offices_with_coordinates():
+def test_unresolved_district_does_not_guess_fire_agencies():
     entries = [
         LocalHelp(agency=None, note="DIY"),
-        LocalHelp(
-            agency="Far office",
-            note="Far",
-            lat=38.0,
-            lng=-122.0,
-            applies_to_districts=["Far District"],
-        ),
         LocalHelp(
             agency="Near office",
             note="Near",
@@ -27,8 +20,29 @@ def test_unresolved_district_includes_nearest_offices_with_coordinates():
         fire_district=None,
         property_lat=37.551,
         property_lng=-121.989,
+        state_code="CA",
     )
     agencies = [entry.agency for entry in matched]
-    assert agencies[0] is None
-    assert "Near office" in agencies
-    assert "Far office" not in agencies
+    assert agencies == [None]
+
+
+def test_out_of_state_property_gets_no_district_offices():
+    entries = [
+        LocalHelp(agency=None, note="DIY"),
+        LocalHelp(
+            agency="San Ramon Valley Fire Protection District",
+            note="Bay Area",
+            lat=37.774289,
+            lng=-121.982481,
+            applies_to_districts=["SRVFPD"],
+        ),
+    ]
+    matched = _local_help_for_district(
+        entries,
+        fire_district=None,
+        property_lat=33.0333588,
+        property_lng=-97.0977862,
+        state_code="TX",
+    )
+    agencies = [entry.agency for entry in matched]
+    assert agencies == [None]

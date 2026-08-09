@@ -25,6 +25,9 @@ function Routes() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Groundwork' }} />
+      <Stack.Screen name="home" options={{ headerShown: false }} />
+      <Stack.Screen name="reservoirs" options={{ title: t('CA reservoir levels') }} />
+      <Stack.Screen name="wildfires" options={{ title: t('Fire incidents in USA') }} />
       <Stack.Screen name="signin" options={{ title: t('Your account') }} />
       <Stack.Screen name="settings" options={{ title: t('Settings') }} />
       <Stack.Screen name="properties/new" options={{ title: t('Add a property') }} />

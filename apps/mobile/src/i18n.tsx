@@ -147,6 +147,10 @@ const ES: Record<string, string> = {
   'Take a look': 'Echar un vistazo',
   'Looking…': 'Buscando…',
   'Get started': 'Comenzar',
+  'See CA reservoir levels': 'Ver niveles de embalses en CA',
+  'CA reservoir levels': 'Niveles de embalses en CA',
+  'Open on cdec.water.ca.gov': 'Abrir en cdec.water.ca.gov',
+  'Fire incidents in USA': 'Incendios forestales en EE. UU.',
   'Walk your yard': 'Recorre tu jardín',
   'Seven photos, guided. Or answer a two-minute checklist, no camera needed.':
     'Siete fotos guiadas. O responde una lista de dos minutos, sin cámara.',

@@ -20,6 +20,8 @@ from app.assessments import assess_scan
 from app.auth import CurrentUser
 from app.db import pool
 from app.geo.resolve import resolve_point
+from app.programs.contractor_search import nearby_contractors_for_rule
+from app.programs.contractors import filter_rulebook_local_help
 from app.routers.rules import active_rulebook
 from app.rules.checklist import CHECKLIST, QUESTIONS_BY_ID
 from app.rules.rulebook import LocalHelp, load_rulebook
@@ -543,19 +545,34 @@ async def get_assessment(
     )
 
 
+def _property_in_california(
+    state_code: str | None,
+    property_lat: float | None,
+    property_lng: float | None,
+) -> bool:
+    """Local-help agencies in the rulebook are California fire districts only."""
+    if state_code:
+        return state_code.upper() == "CA"
+    if property_lat is None or property_lng is None:
+        return False
+    return 32.0 <= property_lat <= 42.5 and -124.5 <= property_lng <= -114.0
+
+
 def _local_help_for_district(
     entries: list[LocalHelp],
     fire_district: str | None,
     *,
     property_lat: float | None = None,
     property_lng: float | None = None,
+    state_code: str | None = None,
 ) -> list[LocalHelp]:
     """Same district-matching convention as `resources_for_district`: empty scope means universal,
     a non-empty scope only shows up for a property actually sitting in one of those districts.
 
-    When the district is not on file — common in local dev before GIS import — still surface the
-    nearest offices we know coordinates for, so maps and phone numbers are not blank on otherwise
-    valid properties."""
+    When the district is not on file — common in local dev before GIS import — pick the nearest
+    known district office only for California properties and only when that office is within
+    ``MAX_DISTRICT_OFFICE_MILES``. Otherwise out-of-state pins would always get a Bay Area
+    agency."""
     universal = [entry for entry in entries if not entry.applies_to_districts]
     scoped = [entry for entry in entries if entry.applies_to_districts]
 
@@ -567,26 +584,7 @@ def _local_help_for_district(
         ]
         return universal + scoped_matched
 
-    if property_lat is None or property_lng is None:
-        return universal
-
-    with_coords = [
-        entry for entry in scoped if entry.lat is not None and entry.lng is not None
-    ]
-    with_coords.sort(
-        key=lambda entry: _miles_between(property_lat, property_lng, entry.lat, entry.lng)
-    )
-    nearest: list[LocalHelp] = []
-    seen: set[str] = set()
-    for entry in with_coords:
-        key = entry.agency or entry.note[:40]
-        if key in seen:
-            continue
-        seen.add(key)
-        nearest.append(entry)
-        if len(nearest) >= 1:
-            break
-    return universal + nearest
+    return universal
 
 
 def _miles_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -605,10 +603,15 @@ def _local_help_response(
     fire_district: str | None,
     property_lat: float | None,
     property_lng: float | None,
+    state_code: str | None = None,
 ) -> list[PlanItemLocalHelpResponse]:
     results = []
     for entry in _local_help_for_district(
-        entries, fire_district, property_lat=property_lat, property_lng=property_lng
+        entries,
+        fire_district,
+        property_lat=property_lat,
+        property_lng=property_lng,
+        state_code=state_code,
     ):
         distance = None
         if None not in (entry.lat, entry.lng, property_lat, property_lng):
@@ -629,6 +632,45 @@ def _local_help_response(
     return results
 
 
+async def _merged_local_help(
+    rule_id: str,
+    entries: list[LocalHelp],
+    fire_district: str | None,
+    property_lat: float | None,
+    property_lng: float | None,
+    state_code: str | None,
+    address: str | None,
+) -> list[PlanItemLocalHelpResponse]:
+    filtered = filter_rulebook_local_help(
+        entries,
+        state_code=state_code,
+        address=address,
+        property_lat=property_lat,
+        property_lng=property_lng,
+    )
+    extra = await nearby_contractors_for_rule(
+        rule_id,
+        property_lat=property_lat,
+        property_lng=property_lng,
+        address=address,
+    )
+    seen_agencies: set[str | None] = set()
+    combined: list[LocalHelp] = []
+    for entry in filtered + extra:
+        key = entry.agency or entry.note[:48]
+        if key in seen_agencies:
+            continue
+        seen_agencies.add(key)
+        combined.append(entry)
+    return _local_help_response(
+        combined,
+        fire_district,
+        property_lat,
+        property_lng,
+        state_code,
+    )
+
+
 async def _plan_for(
     conn, assessment_id: UUID, rulebook_version: str
 ) -> tuple[list[PlanItemResponse], float | None, float | None]:
@@ -636,7 +678,7 @@ async def _plan_for(
         """
         SELECT i.id, i.rank, i.rule_id, i.title, i.detail, i.citation, i.zone, i.severity,
                i.rule_status, i.caveat, i.effort_hours, i.cost_est_usd, i.score_if_done,
-               i.done_at, prop.fire_district,
+               i.done_at, prop.fire_district, prop.state_code, prop.address,
                ST_Y(prop.location::geometry) AS prop_lat, ST_X(prop.location::geometry) AS prop_lng
         FROM plan_items i
         JOIN plans p ON p.id = i.plan_id
@@ -651,34 +693,46 @@ async def _plan_for(
     rulebook = load_rulebook(rulebook_version)
     property_lat = float(rows[0]["prop_lat"]) if rows else None
     property_lng = float(rows[0]["prop_lng"]) if rows else None
+    state_code = rows[0]["state_code"] if rows else None
     fire_district = rows[0]["fire_district"] if rows else None
     if not fire_district and property_lat is not None and property_lng is not None:
         resolution = await resolve_point(conn, lat=property_lat, lng=property_lng)
         fire_district = resolution.fire_district
-    items = [
-        PlanItemResponse(
-            id=row["id"],
-            rank=row["rank"],
-            title=row["title"],
-            detail=row["detail"] or "",
-            citation=row["citation"] or "",
-            zone=row["zone"],
-            severity=row["severity"],
-            rule_status=row["rule_status"],
-            caveat=row["caveat"],
-            effort_hours=float(row["effort_hours"]) if row["effort_hours"] is not None else None,
-            cost_est_usd=float(row["cost_est_usd"]) if row["cost_est_usd"] is not None else None,
-            score_if_done=row["score_if_done"],
-            done=row["done_at"] is not None,
-            local_help=_local_help_response(
-                rule.action.local_help if (rule := rulebook.by_id(row["rule_id"])) else [],
-                fire_district,
-                property_lat,
-                property_lng,
-            ),
+    property_address = rows[0]["address"] if rows else None
+    items: list[PlanItemResponse] = []
+    for row in rows:
+        rule = rulebook.by_id(row["rule_id"])
+        local_help = await _merged_local_help(
+            row["rule_id"],
+            rule.action.local_help if rule else [],
+            fire_district,
+            property_lat,
+            property_lng,
+            state_code,
+            property_address,
         )
-        for row in rows
-    ]
+        items.append(
+            PlanItemResponse(
+                id=row["id"],
+                rank=row["rank"],
+                title=row["title"],
+                detail=row["detail"] or "",
+                citation=row["citation"] or "",
+                zone=row["zone"],
+                severity=row["severity"],
+                rule_status=row["rule_status"],
+                caveat=row["caveat"],
+                effort_hours=float(row["effort_hours"])
+                if row["effort_hours"] is not None
+                else None,
+                cost_est_usd=float(row["cost_est_usd"])
+                if row["cost_est_usd"] is not None
+                else None,
+                score_if_done=row["score_if_done"],
+                done=row["done_at"] is not None,
+                local_help=local_help,
+            )
+        )
     return items, property_lat, property_lng
 
 
@@ -706,6 +760,18 @@ async def complete_plan_item(
                        JOIN scans s ON s.id = a.scan_id
                        JOIN properties prop ON prop.id = s.property_id
                        WHERE p.id = plan_items.plan_id) AS fire_district,
+                      (SELECT prop.state_code
+                       FROM plans p
+                       JOIN assessments a ON a.id = p.assessment_id
+                       JOIN scans s ON s.id = a.scan_id
+                       JOIN properties prop ON prop.id = s.property_id
+                       WHERE p.id = plan_items.plan_id) AS state_code,
+                      (SELECT prop.address
+                       FROM plans p
+                       JOIN assessments a ON a.id = p.assessment_id
+                       JOIN scans s ON s.id = a.scan_id
+                       JOIN properties prop ON prop.id = s.property_id
+                       WHERE p.id = plan_items.plan_id) AS address,
                       (SELECT ST_Y(prop.location::geometry)
                        FROM plans p
                        JOIN assessments a ON a.id = p.assessment_id
@@ -754,6 +820,16 @@ async def complete_plan_item(
                 "UPDATE findings SET status = 'resolved' WHERE id = $1", row["finding_id"]
             )
 
+        local_help = await _merged_local_help(
+            row["rule_id"],
+            rule.action.local_help if rule else [],
+            row["fire_district"],
+            float(row["prop_lat"]) if row["prop_lat"] is not None else None,
+            float(row["prop_lng"]) if row["prop_lng"] is not None else None,
+            row["state_code"],
+            row["address"],
+        )
+
     return PlanItemResponse(
         id=row["id"],
         rank=row["rank"],
@@ -768,10 +844,5 @@ async def complete_plan_item(
         cost_est_usd=float(row["cost_est_usd"]) if row["cost_est_usd"] is not None else None,
         score_if_done=row["score_if_done"],
         done=True,
-        local_help=_local_help_response(
-            rule.action.local_help if rule else [],
-            row["fire_district"],
-            float(row["prop_lat"]) if row["prop_lat"] is not None else None,
-            float(row["prop_lng"]) if row["prop_lng"] is not None else None,
-        ),
+        local_help=local_help,
     )
