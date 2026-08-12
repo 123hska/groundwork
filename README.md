@@ -83,6 +83,7 @@ cd apps/mobile && npm run typecheck
 - [Business requirements (BRD)](docs/BRD.md) — product definition, features, milestones
 - [Decision log](docs/DECISIONS.md) — architectural decisions and their rationale
 - [Submission status](docs/SUBMISSION.md) — what is done, and what is blocked on human work
+- [Deployment runbook](docs/DEPLOY.md) — the free-tier path to a public website and an installable APK
 - [Demo-day runbook](docs/RUNBOOK.md) — fallbacks, and what breaks looks like
 - [Database](services/api/docs/DATABASE.md) — schema, migrations, and the privacy guarantee
 - [Boundary layers](infra/gis/README.md) — which maps we host and how they are imported

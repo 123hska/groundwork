@@ -1,0 +1,27 @@
+# Render blueprint: deploys the API container from this repo.
+# The database lives on Supabase, not Render — free Render Postgres expires after
+# 30 days, and Supabase's does not. Values marked sync:false are entered once in
+# the Render dashboard; see docs/DEPLOY.md for where each one comes from.
+services:
+  - type: web
+    name: groundwork-api
+    runtime: docker
+    dockerfilePath: services/api/Dockerfile
+    dockerContext: services/api
+    plan: free
+    healthCheckPath: /v1/health
+    envVars:
+      - key: GROUNDWORK_ENVIRONMENT
+        value: production
+      - key: GROUNDWORK_VERSION
+        value: 0.1.0
+      - key: GROUNDWORK_RULEBOOK_VERSION
+        value: "2026.08"
+      - key: GROUNDWORK_CORS_ORIGINS
+        sync: false
+      - key: GROUNDWORK_DATABASE_URL
+        sync: false
+      - key: GROUNDWORK_SUPABASE_URL
+        sync: false
+      - key: GROUNDWORK_DB_POOL_MAX_SIZE
+        value: "5"
