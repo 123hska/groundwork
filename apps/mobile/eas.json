@@ -13,6 +13,9 @@
       "autoIncrement": true,
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "GROUNDWORK_API_URL": "https://groundwork-api-ec4a.onrender.com"
       }
     }
   }
